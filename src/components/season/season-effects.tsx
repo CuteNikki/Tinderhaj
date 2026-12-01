@@ -381,18 +381,38 @@ export function SeasonEffects({ effect }: { effect: SeasonEffect }) {
       };
     }
 
+    /**
+     * Fits the canvas to its box. Only when the box really changed: phones
+     * resize the window as their toolbar comes and goes while scrolling,
+     * which must not move anything. The ones already there stay where they
+     * are; only as many as the new size needs are added or taken away.
+     */
     function size() {
       const ratio = devicePixelRatio || 1;
-      width = canvas!.clientWidth;
-      height = canvas!.clientHeight;
-      canvas!.width = width * ratio;
-      canvas!.height = height * ratio;
+      const newWidth = canvas!.clientWidth;
+      const newHeight = canvas!.clientHeight;
+      if (
+        newWidth === width &&
+        newHeight === height &&
+        canvas!.width === Math.round(newWidth * ratio)
+      )
+        return;
+      const first = width === 0 && height === 0;
+      width = newWidth;
+      height = newHeight;
+      canvas!.width = Math.round(width * ratio);
+      canvas!.height = Math.round(height * ratio);
       context!.setTransform(ratio, 0, 0, ratio, 0, 0);
       const count = Math.min(
         look.max,
         Math.max(1, Math.round((width * height * look.density) / 10_000))
       );
-      particles = Array.from({ length: count }, () => spawn(true));
+      if (first) {
+        particles = Array.from({ length: count }, () => spawn(true));
+        return;
+      }
+      particles.length = Math.min(particles.length, count);
+      while (particles.length < count) particles.push(spawn(true));
     }
 
     function draw(now: number) {
@@ -432,11 +452,13 @@ export function SeasonEffects({ effect }: { effect: SeasonEffect }) {
 
     dark = document.documentElement.classList.contains('dark');
     size();
-    addEventListener('resize', size);
+    // The canvas's own box, not the window: see size
+    const observer = new ResizeObserver(size);
+    observer.observe(canvas);
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
-      removeEventListener('resize', size);
+      observer.disconnect();
     };
   }, [effect, look, off, still]);
 
