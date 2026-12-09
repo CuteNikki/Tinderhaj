@@ -78,7 +78,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.30",
-    "@hookform/resolvers": "^6.0.2",
+    "@hookform/resolvers": "^7.0.12",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "aws4fetch": "^1.0.20",
